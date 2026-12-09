@@ -202,6 +202,10 @@ public class TeaWebBridge implements StsPlatform.Bridge {
     private static void reloadAllFromLocalStorage() {
         Gdx.app.postRunnable(() -> {
             try {
+                if (com.megacrit.cardcrawl.core.CardCrawlGame.languagePack == null
+                    || com.megacrit.cardcrawl.core.CardCrawlGame.characterManager == null) {
+                    return;
+                }
                 com.megacrit.cardcrawl.core.CardCrawlGame.reloadPrefs();
             } catch (Exception e) {
                 System.err.println("[stsweb] reloadPrefs failed: " + e.getClass().getName() + ": " + e.getMessage());

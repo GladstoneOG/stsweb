@@ -833,6 +833,23 @@ def patch_input_and_controllers() -> None:
             )
         write_patched(rel, src)
 
+    # InputAction.java: initialize equivalentKeys before languagePack lookup and guard null languagePack
+    rel = "com/megacrit/cardcrawl/helpers/input/InputAction.java"
+    src = read_pristine(rel)
+    src = replace_once(
+        src,
+        "   private static final UIStrings uiStrings = CardCrawlGame.languagePack.getUIString(\"InputKeyNames\");\n"
+        "   public static final Map<String, String> TEXT_CONVERSIONS = uiStrings.TEXT_DICT;\n"
+        "   private int keycode;\n"
+        "   private static final HashMap<Integer, Integer> equivalentKeys = new HashMap<>();",
+        "   private static final HashMap<Integer, Integer> equivalentKeys = new HashMap<>();\n"
+        "   private static final UIStrings uiStrings = CardCrawlGame.languagePack != null ? CardCrawlGame.languagePack.getUIString(\"InputKeyNames\") : null;\n"
+        "   public static final Map<String, String> TEXT_CONVERSIONS = (uiStrings != null && uiStrings.TEXT_DICT != null) ? uiStrings.TEXT_DICT : new HashMap<>();\n"
+        "   private int keycode;",
+        f"{rel}:safeClinit",
+    )
+    write_patched(rel, src)
+
     # CInputHelper
     rel = "com/megacrit/cardcrawl/helpers/controller/CInputHelper.java"
     src = read_pristine(rel)
