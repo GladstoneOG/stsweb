@@ -308,9 +308,43 @@ def patch_card_crawl_game() -> None:
     )
     src = replace_once(
         src,
+        "            case CHAR_SELECT:\n"
+        "               mainMenuScreen.render(this.sb);\n"
+        "               break;",
+        "            case CHAR_SELECT:\n"
+        "               if (mainMenuScreen != null) {\n"
+        "                  mainMenuScreen.render(this.sb);\n"
+        "               }\n"
+        "               break;",
+        f"{rel}:renderCharSelectGuard",
+    )
+    src = replace_once(
+        src,
+        "      if (screenColor.a < 0.55F && !mainMenuScreen.bg.activated) {",
+        "      if (screenColor.a < 0.55F && mainMenuScreen != null && mainMenuScreen.bg != null && !mainMenuScreen.bg.activated) {",
+        f"{rel}:renderBlackFadeGuard",
+    )
+    src = replace_once(
+        src,
+        "         case CHAR_SELECT:\n"
+        "            mainMenuScreen.update();\n"
+        "            if (mainMenuScreen.fadedOut) {",
+        "         case CHAR_SELECT:\n"
+        "            if (mainMenuScreen == null) {\n"
+        "               break;\n"
+        "            }\n"
+        "            mainMenuScreen.update();\n"
+        "            if (mainMenuScreen.fadedOut) {",
+        f"{rel}:updateCharSelectGuard",
+    )
+    src = replace_once(
+        src,
         '         logger.info("Exception occurred in CardCrawlGame render method!");\n'
         "         ExceptionHandler.handleException(e, logger);\n"
         "         Gdx.app.exit();",
+        "         if (this.sb != null && this.sb.isDrawing()) {\n"
+        "            try { this.sb.end(); } catch (Exception ignored) {}\n"
+        "         }\n"
         '         logger.info("Exception occurred in CardCrawlGame render method!");\n'
         "         ExceptionHandler.handleException(e, logger);\n"
         "         e.printStackTrace();",

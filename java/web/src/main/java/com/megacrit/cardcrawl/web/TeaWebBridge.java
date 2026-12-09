@@ -19,6 +19,13 @@ import org.teavm.jso.typedarrays.Int8Array;
 
 public class TeaWebBridge implements StsPlatform.Bridge {
     private static boolean hooksInstalled = false;
+    private static String pendingPlayerName = null;
+
+    private static boolean isGameInitialized() {
+        return com.megacrit.cardcrawl.core.CardCrawlGame.languagePack != null
+            && com.megacrit.cardcrawl.core.CardCrawlGame.characterManager != null
+            && com.megacrit.cardcrawl.core.CardCrawlGame.saveSlotPref != null;
+    }
 
     public static void installJsHooks() {
         if (hooksInstalled) return;
@@ -46,6 +53,10 @@ public class TeaWebBridge implements StsPlatform.Bridge {
         if (clean.isEmpty()) return;
         Gdx.app.postRunnable(() -> {
             try {
+                if (!isGameInitialized()) {
+                    pendingPlayerName = clean;
+                    return;
+                }
                 com.megacrit.cardcrawl.core.CardCrawlGame.playerName = clean;
                 int slot = com.megacrit.cardcrawl.core.CardCrawlGame.saveSlot;
                 if (slot < 0 || slot > 2) {
@@ -69,7 +80,8 @@ public class TeaWebBridge implements StsPlatform.Bridge {
                     com.megacrit.cardcrawl.core.CardCrawlGame.playerPref.putString("name", clean);
                     com.megacrit.cardcrawl.core.CardCrawlGame.playerPref.flush();
                 }
-                if (com.megacrit.cardcrawl.dungeons.AbstractDungeon.player != null) {
+                if (com.megacrit.cardcrawl.core.CardCrawlGame.mode == com.megacrit.cardcrawl.core.CardCrawlGame.GameMode.GAMEPLAY
+                    && com.megacrit.cardcrawl.dungeons.AbstractDungeon.player != null) {
                     com.megacrit.cardcrawl.dungeons.AbstractDungeon.player.name = clean;
                 }
                 com.megacrit.cardcrawl.screens.mainMenu.MainMenuScreen mm = com.megacrit.cardcrawl.core.CardCrawlGame.mainMenuScreen;
@@ -202,8 +214,7 @@ public class TeaWebBridge implements StsPlatform.Bridge {
     private static void reloadAllFromLocalStorage() {
         Gdx.app.postRunnable(() -> {
             try {
-                if (com.megacrit.cardcrawl.core.CardCrawlGame.languagePack == null
-                    || com.megacrit.cardcrawl.core.CardCrawlGame.characterManager == null) {
+                if (!isGameInitialized()) {
                     return;
                 }
                 com.megacrit.cardcrawl.core.CardCrawlGame.reloadPrefs();
@@ -277,6 +288,11 @@ public class TeaWebBridge implements StsPlatform.Bridge {
 
     @Override
     public void pumpBackgroundAssets() {
+        if (pendingPlayerName != null && isGameInitialized()) {
+            String nextName = pendingPlayerName;
+            pendingPlayerName = null;
+            setJavaPlayerName(nextName);
+        }
         if (hasStreamEntries()) {
             mountQueueBatch(true, 32);
         }
